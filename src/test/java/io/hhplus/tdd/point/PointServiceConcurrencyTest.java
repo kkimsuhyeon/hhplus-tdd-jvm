@@ -91,8 +91,8 @@ class PointServiceConcurrencyTest {
 
         UserPoint actual = pointService.getUserPoint(userId);
 
-        Assertions.assertThat(successCount.get()).isLessThanOrEqualTo(5);
-        Assertions.assertThat(failCount.get()).isGreaterThan(0);
+        Assertions.assertThat(successCount.get()).isEqualTo(5);
+        Assertions.assertThat(failCount.get()).isEqualTo(5);
         Assertions.assertThat(actual.getPoint()).isZero();
     }
 }

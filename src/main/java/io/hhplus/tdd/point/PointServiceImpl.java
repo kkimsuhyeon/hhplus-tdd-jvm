@@ -6,6 +6,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 
 @Service
 @RequiredArgsConstructor
@@ -13,6 +16,7 @@ public class PointServiceImpl implements PointService {
 
     private final PointHistoryTable pointHistoryTable;
     private final UserPointTable userPointTable;
+    private final Map<Long, ReentrantLock> userLocks = new ConcurrentHashMap<>();
 
     @Override
     public UserPoint getUserPoint(long userId) {
@@ -26,25 +30,38 @@ public class PointServiceImpl implements PointService {
 
     @Override
     public UserPoint charge(long userId, long point) {
+        ReentrantLock lock = userLocks.computeIfAbsent(userId, k -> new ReentrantLock());
 
-        UserPoint userPoint = userPointTable.selectById(userId);
-        userPoint.chargePoint(point);
+        lock.lock();
+        try {
+            UserPoint userPoint = userPointTable.selectById(userId);
+            userPoint.chargePoint(point);
 
-        UserPoint afterUserPoint = userPointTable.insertOrUpdate(userPoint.getId(), userPoint.getPoint());
-        pointHistoryTable.insert(userPoint.getId(), point, TransactionType.CHARGE, System.currentTimeMillis());
+            UserPoint afterUserPoint = userPointTable.insertOrUpdate(userPoint.getId(), userPoint.getPoint());
+            pointHistoryTable.insert(userPoint.getId(), point, TransactionType.CHARGE, System.currentTimeMillis());
+            return afterUserPoint;
+        } finally {
+            lock.unlock();
+        }
 
-        return afterUserPoint;
     }
 
     @Override
     public UserPoint use(long userId, long point) {
+        ReentrantLock lock = userLocks.computeIfAbsent(userId, k -> new ReentrantLock());
+        lock.lock();
 
-        UserPoint userPoint = userPointTable.selectById(userId);
-        userPoint.usePoint(point);
+        try {
+            UserPoint userPoint = userPointTable.selectById(userId);
+            userPoint.usePoint(point);
 
-        UserPoint afterUserPoint = userPointTable.insertOrUpdate(userPoint.getId(), userPoint.getPoint());
-        pointHistoryTable.insert(userPoint.getId(), point, TransactionType.USE, System.currentTimeMillis());
+            UserPoint afterUserPoint = userPointTable.insertOrUpdate(userPoint.getId(), userPoint.getPoint());
+            pointHistoryTable.insert(userPoint.getId(), point, TransactionType.USE, System.currentTimeMillis());
 
-        return afterUserPoint;
+            return afterUserPoint;
+        } finally {
+            lock.unlock();
+        }
+
     }
 }
