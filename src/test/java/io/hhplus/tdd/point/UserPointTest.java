@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class UserPointTest {
 
     @Test
-    void usePointTest_정상작동() {
+    void 포인트_사용시_정상적으로_작동된다() {
         long userId = 1L;
         long enablePoint = 100L;
         long usePoint = 100L;
@@ -28,6 +28,17 @@ class UserPointTest {
 
         Assertions.assertThatThrownBy(() -> userPoint.usePoint(usePoint))
                 .isInstanceOf(ErrorResponse.class);
+    }
+
+    @Test
+    void 음수_포인트_전달되는_경우_에러발생() {
+        long userId = 1L;
+        long enablePoint = 100L;
+        long usePoint = -100L;
+
+        UserPoint userPoint = new UserPoint(userId, enablePoint, System.currentTimeMillis());
+
+        Assertions.assertThatThrownBy(() -> userPoint.usePoint(usePoint));
     }
 
     @Test

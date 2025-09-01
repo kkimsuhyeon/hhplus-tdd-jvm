@@ -30,6 +30,9 @@ public class PointServiceImpl implements PointService {
 
     @Override
     public UserPoint charge(long userId, long point) {
+
+        // 유저 ID를 기준으로 같은 UserId가 들어오면 Lock이 걸린다.
+        // 다른 유저 ID가 요청이 들어오면 Lock이 되지 않는다.
         ReentrantLock lock = userLocks.computeIfAbsent(userId, k -> new ReentrantLock());
 
         lock.lock();

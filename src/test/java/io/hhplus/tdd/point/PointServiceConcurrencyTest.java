@@ -18,16 +18,14 @@ class PointServiceConcurrencyTest {
     private PointService pointService;
 
     @Test
-    void 동시에_포인트_충전() {
+    void 동시에_포인트_충전시_정상적으로_포인트가_계산된다() {
         long userId = 1L;
         long chargeAmount = 100L;
         int repeatCount = 10;
 
         ExecutorService executor = Executors.newFixedThreadPool(5);
 
-        CompletableFuture[] futures = IntStream.range(0, repeatCount)
-                .mapToObj(i -> CompletableFuture.runAsync(() -> pointService.charge(userId, chargeAmount)))
-                .toArray(CompletableFuture[]::new);
+        CompletableFuture[] futures = IntStream.range(0, repeatCount).mapToObj(i -> CompletableFuture.runAsync(() -> pointService.charge(userId, chargeAmount), executor)).toArray(CompletableFuture[]::new);
 
         CompletableFuture.allOf(futures).join();
 
@@ -49,9 +47,7 @@ class PointServiceConcurrencyTest {
 
         pointService.charge(userId, initialPoint);
 
-        CompletableFuture[] futures = IntStream.range(0, repeatCount)
-                .mapToObj(i -> CompletableFuture.runAsync(() -> pointService.use(userId, usePoint)))
-                .toArray(CompletableFuture[]::new);
+        CompletableFuture[] futures = IntStream.range(0, repeatCount).mapToObj(i -> CompletableFuture.runAsync(() -> pointService.use(userId, usePoint), executor)).toArray(CompletableFuture[]::new);
 
         CompletableFuture.allOf(futures).join();
         executor.shutdown();
@@ -83,8 +79,7 @@ class PointServiceConcurrencyTest {
                     } catch (Exception e) {
                         failCount.incrementAndGet();
                     }
-                }))
-                .toArray(CompletableFuture[]::new);
+                }, executor)).toArray(CompletableFuture[]::new);
 
         CompletableFuture.allOf(futures).join();
         executor.shutdown();

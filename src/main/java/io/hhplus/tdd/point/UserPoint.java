@@ -16,6 +16,11 @@ public class UserPoint {
     }
 
     public void usePoint(long point) {
+
+        if (point < 0) {
+            throw new ErrorResponse(PointError.NEGATIVE_POINT);
+        }
+
         if (this.point < point) {
             throw new ErrorResponse(PointError.NOT_ENOUGH_POINT);
         }
